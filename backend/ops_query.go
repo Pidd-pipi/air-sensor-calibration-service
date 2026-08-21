@@ -31,9 +31,11 @@ func opsQueryDefaults(q OpsQuery) OpsQuery {
 	return q
 }
 
-// opsFilter 返回满足 keep 条件的记录。
+// opsFilter 返回满足 keep 条件的记录副本，不修改入参切片。
+// 必须分配独立底层数组：若复用 items 的底层数组（items[:0] 后 append），
+// 写入会覆盖 items 的元素，导致分页翻页时前面页的记录被后面页覆盖、记录串页。
 func opsFilter(items []OpsRecord, keep func(OpsRecord) bool) []OpsRecord {
-	filtered := items[:0]
+	filtered := make([]OpsRecord, 0, len(items))
 	for _, item := range items {
 		if keep(item) {
 			filtered = append(filtered, item)

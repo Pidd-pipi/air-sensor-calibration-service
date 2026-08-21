@@ -25,8 +25,10 @@ func ParseCalibrationQuery(r *http.Request) CalibrationQuery {
 }
 
 // Filter 返回满足查询条件的记录副本，不修改入参切片。
+// 必须分配独立底层数组：若复用 items 的底层数组（items[:0] 后 append），
+// 写入会覆盖 items 的元素，导致分页翻页时前面页的记录被后面页覆盖、记录串页。
 func (q CalibrationQuery) Filter(items []OpsRecord) []OpsRecord {
-	filtered := items[:0]
+	filtered := make([]OpsRecord, 0, len(items))
 	for _, item := range items {
 		if matchCalibrationQuery(item, q) {
 			filtered = append(filtered, item)
@@ -35,9 +37,9 @@ func (q CalibrationQuery) Filter(items []OpsRecord) []OpsRecord {
 	return filtered
 }
 
-// FilterByOwner 返回指定负责人的记录副本。
+// FilterByOwner 返回指定负责人的记录副本，不修改入参切片。
 func (q CalibrationQuery) FilterByOwner(items []OpsRecord, owner string) []OpsRecord {
-	filtered := items[:0]
+	filtered := make([]OpsRecord, 0, len(items))
 	for _, item := range items {
 		if item.Owner == owner && matchCalibrationQuery(item, q) {
 			filtered = append(filtered, item)

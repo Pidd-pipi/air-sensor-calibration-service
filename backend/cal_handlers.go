@@ -18,7 +18,8 @@ func calibrationsListHandler(svc *CalibrationService) http.HandlerFunc {
 		q = calibrationQueryDefaults(q)
 		start, end := opsBounds(len(matched), q.Page, q.PageSize)
 		pageItems := append([]OpsRecord(nil), matched[start:end]...)
-		bySensor := groupCalibrationsBySensor(matched)
+		// by_sensor 反映完整原始快照（items），而非过滤结果，避免过滤把源切片截断后统计失真。
+		bySensor := groupCalibrationsBySensor(items)
 		opsJSON(w, http.StatusOK, map[string]any{
 			"items":     pageItems,
 			"total":     len(matched),
