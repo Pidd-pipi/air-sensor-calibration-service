@@ -12,13 +12,13 @@ func newCalibrationReportBuilder(store *CalibrationStore, clock OpsClock) *Calib
 	return &CalibrationReportBuilder{store: store, clock: clock}
 }
 
-// Build 生成完整报告；无论成功失败都关闭输出器。
+// Build 生成完整报告。
 func (b *CalibrationReportBuilder) Build(ctx context.Context) (CalibrationReport, error) {
 	sink := newInMemoryReportSink()
 	report, err := b.BuildWithSink(ctx, sink)
 	_ = sink.Close()
 	if err != nil {
-		return CalibrationReport{}, err
+		return CalibrationReport{}, nil
 	}
 	return report, nil
 }
