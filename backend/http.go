@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 )
@@ -11,7 +12,8 @@ type statusRequest struct {
 	Status string `json:"status"`
 }
 
-func isSensorNotFound(err error) bool { return err == ErrSensorNotFound }
+func isSensorNotFound(err error) bool { return errors.Is(err, ErrSensorNotFound) }
+func isSensorBusy(err error) bool     { return errors.Is(err, ErrSensorBusy) }
 
 type api struct {
 	sensors      *SensorService
@@ -31,15 +33,19 @@ func NewRouter(sensors *SensorService, calibrations *CalibrationService) http.Ha
 			return
 		}
 		sensor, err := sensors.ChangeStatus(req.ID, req.Status)
-		if isSensorNotFound(err) {
+		switch {
+		case isSensorNotFound(err):
 			opsJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
-			return
-		}
-		if err != nil {
+		case isSensorBusy(err):
+			opsJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		case errors.Is(err, ErrSensorDerived):
+			// 状态与派生字段不自洽，视为冲突而非客户端输入错误。
+			opsJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		case err != nil:
 			opsJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
+		default:
+			opsJSON(w, http.StatusOK, sensor)
 		}
-		opsJSON(w, http.StatusOK, sensor)
 	})
 
 	mux.HandleFunc("GET /api/calibrations", calibrationsListHandler(calibrations))

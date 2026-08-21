@@ -1,10 +1,5 @@
 package main
 
-import (
-	"errors"
-	"fmt"
-)
-
 // SensorService 是传感器台账服务。
 type SensorService struct {
 	store *SensorStore
@@ -23,10 +18,9 @@ func (s *SensorService) ChangeStatus(id, status string) (Sensor, error) {
 	}
 	sensor, err := s.store.UpdateStatus(id, status)
 	if err != nil {
-		if errors.Is(err, ErrSensorBusy) {
-			return sensor, nil
-		}
-		return Sensor{}, fmt.Errorf("update sensor status: %v", err)
+		// 保留 ErrSensorNotFound / ErrSensorBusy / ErrSensorDerived 这类哨兵错误，
+		// 让 HTTP 层据此映射 404 / 409；不吞掉、不重写。
+		return Sensor{}, err
 	}
 	return sensor, nil
 }
