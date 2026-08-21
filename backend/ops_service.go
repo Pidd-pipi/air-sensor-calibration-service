@@ -20,8 +20,9 @@ type OpsService struct {
 	state   *OpsStateMachine
 	policy  OpsPolicy
 	clock   OpsClock
-	mu      sync.Mutex
-	pending []OpsRecord
+	mu          sync.Mutex
+	pending     []OpsRecord
+	failedFlags int
 }
 
 func newOpsService() *OpsService {
@@ -83,6 +84,7 @@ func (s *OpsService) Flag(ctx context.Context, recordID, reason string) (OpsReco
 		CreatedAt: s.clock.Stamp(),
 		UpdatedAt: s.clock.Stamp(),
 	}
+	s.failedFlags++
 	s.enqueue(flag)
 	if err := s.policy.Check(flag); err != nil {
 		s.dequeue(flag)
@@ -92,8 +94,6 @@ func (s *OpsService) Flag(ctx context.Context, recordID, reason string) (OpsReco
 		s.dequeue(flag)
 		return OpsRecord{}, wrapOps("flag", "ops.store.put", err)
 	}
-	s.audit.Add(flag.ID, "flagged", "system")
-	s.dequeue(flag)
 	return flag, nil
 }
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 )
@@ -27,11 +28,11 @@ func newCalibrationBatch(ops *OpsService) *CalibrationBatch {
 // Reconcile 并发处理全部记录；错误分支不能导致结果通道永不关闭。
 func (b *CalibrationBatch) Reconcile(ctx context.Context, svc *CalibrationService, ids []string) []ReconcileResult {
 	results := make(chan ReconcileResult, len(ids))
-	errs := make(chan error, len(ids))
+	errs := make(chan error)
 	var wg sync.WaitGroup
 	for _, id := range ids {
-		wg.Add(1)
 		go func(recordID string) {
+			wg.Add(1)
 			defer wg.Done()
 			rec, err := svc.Get(ctx, recordID)
 			if err != nil {
@@ -43,7 +44,7 @@ func (b *CalibrationBatch) Reconcile(ctx context.Context, svc *CalibrationServic
 				if _, flagErr := b.ops.Flag(ctx, rec.ID, issue); flagErr != nil {
 					errs <- flagErr
 				}
-				results <- ReconcileResult{RecordID: recordID, OK: false, Issue: issue}
+				errs <- errors.New("reconcile failed: " + issue)
 				return
 			}
 			results <- ReconcileResult{RecordID: recordID, OK: true}
