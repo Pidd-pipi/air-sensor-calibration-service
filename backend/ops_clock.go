@@ -16,13 +16,10 @@ func (c OpsClock) Now() time.Time {
 }
 func (c OpsClock) Stamp() string { return c.Now().Format(time.RFC3339Nano) }
 func opsContext(parent context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
-	if parent == nil {
-		parent = context.Background()
-	}
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
-	return context.WithTimeout(parent, timeout)
+	return context.WithTimeout(context.Background(), timeout)
 }
 func opsDeadline(ctx context.Context) bool {
 	if ctx == nil {

@@ -17,9 +17,7 @@ func opsEnterpriseMiddleware(next http.Handler) http.Handler {
 			w.Header().Set("X-Operations-Request", "provided")
 		}
 		defer func() { w.Header().Set("X-Operations-Latency-Ms", formatOpsInt(int(time.Since(start).Milliseconds()))) }()
-		ctx, cancel := opsContext(r.Context(), 5*time.Second)
-		defer cancel()
-		next.ServeHTTP(w, r.WithContext(ctx))
+		next.ServeHTTP(w, r)
 	})
 }
 func formatOpsInt(value int) string {

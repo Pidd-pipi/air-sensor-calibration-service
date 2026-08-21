@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 )
@@ -26,7 +27,7 @@ func calibrationsTransitionHandler(svc *CalibrationService) http.HandlerFunc {
 			opsJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid transition JSON"})
 			return
 		}
-		record, err := svc.Transition(r.Context(), r.PathValue("id"), req.Expected, req.Target, opsActorFromRequest(r))
+		record, err := svc.Transition(context.Background(), r.PathValue("id"), req.Expected, req.Target, opsActorFromRequest(r))
 		if err != nil {
 			opsJSON(w, calibrationErrorStatus(err), map[string]string{"error": err.Error()})
 			return
@@ -45,7 +46,7 @@ func calibrationsCompleteHandler(svc *CalibrationService) http.HandlerFunc {
 			opsJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid complete JSON"})
 			return
 		}
-		record, err := svc.Complete(r.Context(), r.PathValue("id"), req.Expected, req.MeasuredPpm, opsActorFromRequest(r))
+		record, err := svc.Complete(context.Background(), r.PathValue("id"), req.Expected, req.MeasuredPpm, opsActorFromRequest(r))
 		if err != nil {
 			opsJSON(w, calibrationErrorStatus(err), map[string]string{"error": err.Error()})
 			return
