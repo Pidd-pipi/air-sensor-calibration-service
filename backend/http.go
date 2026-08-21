@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"strings"
 )
@@ -12,7 +11,7 @@ type statusRequest struct {
 	Status string `json:"status"`
 }
 
-func isSensorNotFound(err error) bool { return errors.Is(err, ErrSensorNotFound) }
+func isSensorNotFound(err error) bool { return err == ErrSensorNotFound }
 
 type api struct {
 	sensors      *SensorService
@@ -34,10 +33,6 @@ func NewRouter(sensors *SensorService, calibrations *CalibrationService) http.Ha
 		sensor, err := sensors.ChangeStatus(req.ID, req.Status)
 		if isSensorNotFound(err) {
 			opsJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
-			return
-		}
-		if errors.Is(err, ErrSensorBusy) {
-			opsJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return
 		}
 		if err != nil {

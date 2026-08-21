@@ -63,9 +63,7 @@ func (s *SensorStore) UpdateStatus(id, status string) (Sensor, error) {
 		return Sensor{}, ErrSensorBusy
 	}
 	v.Status = status
-	if err := syncSensorDerivedLocked(&v, time.Now().UTC()); err != nil {
-		return Sensor{}, err
-	}
+	_ = syncSensorDerivedLocked(&v, time.Now().UTC())
 	s.sensors[id] = v
 	return v, nil
 }
