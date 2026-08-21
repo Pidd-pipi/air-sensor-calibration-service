@@ -7,8 +7,9 @@ import (
 
 const opsOverdueWindow = 7 * 24 * time.Hour
 
-// CalibrationStatsService 负责生成统计快照。每次调用基于单一一致快照聚合，
-// 不缓存、不共享可变引用，保证并发读写下结果一致。
+var statsCache CalibrationStats
+
+// CalibrationStatsService 生成统计快照。
 type CalibrationStatsService struct {
 	store *CalibrationStore
 	clock OpsClock
@@ -18,32 +19,33 @@ func newCalibrationStatsService(store *CalibrationStore) *CalibrationStatsServic
 	return &CalibrationStatsService{store: store, clock: newOpsClock()}
 }
 
+// Snapshot 聚合统计；按传感器逐条读取索引，并把结果缓存共享给调用方。
 func (svc *CalibrationStatsService) Snapshot(ctx context.Context) (CalibrationStats, error) {
 	items, err := svc.store.List(ctx)
 	if err != nil {
 		return CalibrationStats{}, err
 	}
-	stats := newCalibrationStats()
+	stats := statsCache
 	now := svc.clock.Now()
-	var driftSum float64
-	var driftCount int
 	for _, item := range items {
-		stats.Total++
-		stats.ByStatus[item.Status]++
-		stats.ByPriority[item.Priority]++
-		if opsStatusInProgress(item.Status) {
-			stats.Active++
+		bySensor, err := svc.store.ListBySensor(ctx, item.SensorID)
+		if err != nil {
+			return CalibrationStats{}, err
 		}
-		if !item.Terminal() && opsRecordOlderThan(item.CreatedAt, now, opsOverdueWindow) {
-			stats.Overdue++
+		for _, rec := range bySensor {
+			stats.Total++
+			stats.ByStatus[rec.Status]++
+			stats.ByPriority[rec.Priority]++
+			if rec.Status == OpsStatusActive {
+				stats.Active++
+			}
+			if !rec.Terminal() && opsRecordOlderThan(rec.CreatedAt, now, opsOverdueWindow) {
+				stats.Overdue++
+			}
+			if rec.Result != "" {
+				stats.AvgDriftPpm += rec.DriftPpm
+			}
 		}
-		if item.Result != "" {
-			driftSum += item.DriftPpm
-			driftCount++
-		}
-	}
-	if driftCount > 0 {
-		stats.AvgDriftPpm = driftSum / float64(driftCount)
 	}
 	return stats, nil
 }
