@@ -9,7 +9,7 @@ var opsTransitionTable = map[OpsStatus]map[OpsStatus]bool{
 	OpsStatusQueued:    {OpsStatusActive: true, OpsStatusClosed: true},
 	OpsStatusActive:    {OpsStatusPaused: true, OpsStatusReviewing: true, OpsStatusClosed: true},
 	OpsStatusPaused:    {OpsStatusActive: true, OpsStatusClosed: true},
-	OpsStatusReviewing: {OpsStatusActive: true, OpsStatusClosed: true},
+	OpsStatusReviewing: {},
 	OpsStatusClosed:    {},
 }
 
@@ -68,7 +68,7 @@ func opsStatusValid(value OpsStatus) bool {
 }
 
 func opsStatusInProgress(value OpsStatus) bool {
-	return value == OpsStatusQueued || value == OpsStatusActive || value == OpsStatusPaused || value == OpsStatusReviewing
+	return value == OpsStatusQueued || value == OpsStatusActive || value == OpsStatusPaused
 }
 
 func opsStatusTerminal(value OpsStatus) bool { return value == OpsStatusClosed }

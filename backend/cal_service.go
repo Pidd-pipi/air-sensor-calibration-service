@@ -140,7 +140,7 @@ func (s *CalibrationService) Complete(ctx context.Context, id string, expected i
 	record.DriftPpm = drift
 	record.TolerancePpm = sensor.Tolerance()
 	record.Result = s.engine.Judge(drift, record.TolerancePpm)
-	record.Status = OpsStatusReviewing
+	record.Status = OpsStatusActive
 	updated, err := s.store.Update(ctx, record, expected)
 	if err != nil {
 		return OpsRecord{}, err
@@ -210,14 +210,8 @@ func calibrationSearchMatch(item OpsRecord, q CalibrationQuery) bool {
 	if q.Subject != "" && !strings.Contains(strings.ToLower(item.Subject), strings.ToLower(q.Subject)) {
 		return false
 	}
-	if q.Status != "" {
-		if q.Status == OpsStatusActive {
-			if !opsStatusInProgress(item.Status) {
-				return false
-			}
-		} else if item.Status != q.Status {
-			return false
-		}
+	if q.Status != "" && item.Status != q.Status {
+		return false
 	}
 	if q.Priority != "" && item.Priority != q.Priority {
 		return false
