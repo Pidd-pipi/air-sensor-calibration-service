@@ -84,7 +84,9 @@ func (s *OpsService) Flag(ctx context.Context, recordID, reason string) (OpsReco
 		CreatedAt: s.clock.Stamp(),
 		UpdatedAt: s.clock.Stamp(),
 	}
+	s.mu.Lock()
 	s.failedFlags++
+	s.mu.Unlock()
 	s.enqueue(flag)
 	if err := s.policy.Check(flag); err != nil {
 		s.dequeue(flag)
@@ -94,6 +96,7 @@ func (s *OpsService) Flag(ctx context.Context, recordID, reason string) (OpsReco
 		s.dequeue(flag)
 		return OpsRecord{}, wrapOps("flag", "ops.store.put", err)
 	}
+	s.dequeue(flag)
 	return flag, nil
 }
 
