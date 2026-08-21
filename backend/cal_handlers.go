@@ -14,12 +14,11 @@ func calibrationsListHandler(svc *CalibrationService) http.HandlerFunc {
 			opsJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
-		source := append([]OpsRecord(nil), items...)
-		matched := q.Filter(source)
+		matched := q.Filter(items)
 		q = calibrationQueryDefaults(q)
 		start, end := opsBounds(len(matched), q.Page, q.PageSize)
 		pageItems := append([]OpsRecord(nil), matched[start:end]...)
-		bySensor := groupCalibrationsBySensor(source)
+		bySensor := groupCalibrationsBySensor(matched)
 		opsJSON(w, http.StatusOK, map[string]any{
 			"items":     pageItems,
 			"total":     len(matched),

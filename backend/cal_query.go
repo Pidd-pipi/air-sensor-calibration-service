@@ -26,7 +26,7 @@ func ParseCalibrationQuery(r *http.Request) CalibrationQuery {
 
 // Filter 返回满足查询条件的记录副本，不修改入参切片。
 func (q CalibrationQuery) Filter(items []OpsRecord) []OpsRecord {
-	filtered := make([]OpsRecord, 0, len(items))
+	filtered := items[:0]
 	for _, item := range items {
 		if matchCalibrationQuery(item, q) {
 			filtered = append(filtered, item)
@@ -37,7 +37,7 @@ func (q CalibrationQuery) Filter(items []OpsRecord) []OpsRecord {
 
 // FilterByOwner 返回指定负责人的记录副本。
 func (q CalibrationQuery) FilterByOwner(items []OpsRecord, owner string) []OpsRecord {
-	filtered := make([]OpsRecord, 0, len(items))
+	filtered := items[:0]
 	for _, item := range items {
 		if item.Owner == owner && matchCalibrationQuery(item, q) {
 			filtered = append(filtered, item)

@@ -31,9 +31,9 @@ func opsQueryDefaults(q OpsQuery) OpsQuery {
 	return q
 }
 
-// opsFilter 返回满足 keep 条件的记录新切片，不修改入参。
+// opsFilter 返回满足 keep 条件的记录。
 func opsFilter(items []OpsRecord, keep func(OpsRecord) bool) []OpsRecord {
-	filtered := make([]OpsRecord, 0, len(items))
+	filtered := items[:0]
 	for _, item := range items {
 		if keep(item) {
 			filtered = append(filtered, item)
