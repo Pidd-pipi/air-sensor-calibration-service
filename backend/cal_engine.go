@@ -45,7 +45,7 @@ func (e *CalibrationEngine) Judge(drift, tolerance float64) string {
 
 // Aggregate 把记录列表聚合为统计结果，内部必须使用已初始化 map。
 func (e *CalibrationEngine) Aggregate(items []OpsRecord) (CalibrationStats, error) {
-	stats := newCalibrationStats()
+	stats := CalibrationStats{}
 	for _, item := range items {
 		stats.Total++
 		stats.ByStatus[item.Status]++

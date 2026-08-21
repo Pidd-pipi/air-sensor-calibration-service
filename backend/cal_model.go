@@ -32,10 +32,7 @@ type CalibrationStats struct {
 }
 
 func newCalibrationStats() CalibrationStats {
-	return CalibrationStats{
-		ByStatus:   map[OpsStatus]int{},
-		ByPriority: map[OpsPriority]int{},
-	}
+	return CalibrationStats{}
 }
 
 // CalibrationReportLine 是导出一行校准记录。

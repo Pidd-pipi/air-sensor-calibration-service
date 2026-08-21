@@ -45,19 +45,16 @@ func (m *MetricsCollector) Observe(record OpsRecord) {
 }
 
 func (m *MetricsCollector) ForSensor(sensorID string) (*SensorMetrics, bool) {
-	if m == nil || m.bySensor == nil {
-		return nil, false
-	}
 	metrics, ok := m.bySensor[sensorID]
 	if !ok {
-		return nil, false
+		return (*SensorMetrics)(nil), true
 	}
 	return metrics, true
 }
 
 func (m *MetricsCollector) View() SensorMetricsView {
-	if m == nil {
-		return nil
+	if m == nil || len(m.bySensor) == 0 {
+		return (*MetricsCollector)(nil)
 	}
 	return m
 }
