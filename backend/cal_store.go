@@ -96,7 +96,7 @@ func (s *CalibrationStore) ListBySensor(ctx context.Context, sensorID string) ([
 	out := make([]OpsRecord, 0, len(ids))
 	for _, id := range ids {
 		if item, ok := s.records[id]; ok {
-			out = append(out, item)
+			out = append(out, item.Clone())
 		}
 	}
 	return out, nil
@@ -119,7 +119,7 @@ func (s *CalibrationStore) ActiveForSensor(ctx context.Context, sensorID string)
 	if !ok {
 		return OpsRecord{}, false
 	}
-	return item, true
+	return item.Clone(), true
 }
 
 // Update 以乐观锁方式更新记录，并在状态进入终态时清理活跃索引。
@@ -143,6 +143,9 @@ func (s *CalibrationStore) Update(ctx context.Context, item OpsRecord, expected 
 	item.UpdatedAt = timeNowOps()
 	updated := item.Clone()
 	s.records[item.ID] = updated
+	if updated.Terminal() {
+		delete(s.activeBySensor, updated.SensorID)
+	}
 	return updated, nil
 }
 
