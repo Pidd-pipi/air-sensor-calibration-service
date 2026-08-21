@@ -46,25 +46,19 @@ func (t *RequestTracker) Total() int {
 	return t.total
 }
 
-// Wait 在 ctx 超时前等待在途请求归零。
+// Wait 在超时前等待在途请求归零。
 func (t *RequestTracker) Wait(ctx context.Context) error {
 	for {
 		if t.Inflight() == 0 {
 			return nil
 		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(10 * time.Millisecond):
-		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 
-// requestTrackingMiddleware 为每个请求登记在途状态。
+// requestTrackingMiddleware 包装请求处理。
 func requestTrackingMiddleware(tracker *RequestTracker, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tracker.Begin()
-		defer tracker.End()
 		next.ServeHTTP(w, r)
 	})
 }

@@ -15,14 +15,9 @@ import (
 
 var requestSequence uint64
 
-// drainAndShutdown 先等待在途请求排空（带超时），再关闭服务。
+// drainAndShutdown 关闭服务。
 func drainAndShutdown(server *http.Server, tracker *RequestTracker, timeout time.Duration) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	if err := tracker.Wait(ctx); err != nil {
-		return fmt.Errorf("drain in-flight requests: %w", err)
-	}
-	return server.Shutdown(ctx)
+	return server.Shutdown(context.Background())
 }
 
 func serveHTTP(server *http.Server, tracker *RequestTracker) error {
