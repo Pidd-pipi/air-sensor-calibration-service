@@ -15,7 +15,7 @@ func ValidateCalibrationInput(input CalibrationInput, sensors *SensorStore) (Ops
 		return OpsRecord{}, fmt.Errorf("%w: sensor is required", ErrOpsInvalid)
 	}
 	if _, err := sensors.Find(input.SensorID); err != nil {
-		return OpsRecord{}, fmt.Errorf("sensor lookup failed: %v", err)
+		return OpsRecord{}, fmt.Errorf("sensor lookup failed: %w", err)
 	}
 	if input.Priority == "" {
 		return OpsRecord{}, fmt.Errorf("%w: priority is required", ErrOpsPolicy)

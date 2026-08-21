@@ -35,9 +35,9 @@ func opsCode(err error) string {
 		return typed.Code
 	}
 	switch {
-	case err == ErrOpsNotFound || err == ErrSensorNotFound:
+	case errors.Is(err, ErrOpsNotFound) || errors.Is(err, ErrSensorNotFound):
 		return "not_found"
-	case err == ErrOpsConflict:
+	case errors.Is(err, ErrOpsConflict):
 		return "conflict"
 	case errors.Is(err, ErrOpsInvalid):
 		return "invalid"

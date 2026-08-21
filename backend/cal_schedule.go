@@ -2,9 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
-	"time"
 )
 
 // ScheduleSuggestion 是建议排期条目。
@@ -86,22 +86,42 @@ func (sc *CalibrationScheduler) Plan(ctx context.Context, actor string) ([]OpsRe
 	return created, nil
 }
 
-// PlanWithRetry 带退避重试地执行排程。
+// PlanWithRetry 带退避重试地执行排程；遇到不可重试错误（不存在、冲突、取消）或耗尽 attempts 后停止。
 func (sc *CalibrationScheduler) PlanWithRetry(ctx context.Context, actor string, attempts int) ([]OpsRecord, error) {
 	var lastErr error
-	for {
+	for attempt := 1; attempts <= 0 || attempt <= attempts; attempt++ {
 		records, err := sc.Plan(ctx, actor)
 		if err == nil {
 			return records, nil
 		}
 		lastErr = err
-		time.Sleep(opsBackoff(1))
+		// 不可重试的错误（传感器不存在、冲突、上下文取消）立即放弃，避免反复重试同一个必败请求。
+		if !scheduleShouldRetry(err) {
+			return nil, err
+		}
+		if err := opsDelay(ctx, opsBackoff(attempt)); err != nil {
+			return nil, err
+		}
 	}
 	return nil, lastErr
 }
 
 // scheduleShouldRetry 判断排程错误是否值得重试。
+// 不存在（ErrSensorNotFound/ErrOpsNotFound）与冲突（ErrOpsConflict）属于永久性失败，
+// 上下文取消/超时不应继续重试，否则会反复重试同一个必败请求。
 func scheduleShouldRetry(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrSensorNotFound) || errors.Is(err, ErrOpsNotFound) {
+		return false
+	}
+	if errors.Is(err, ErrOpsConflict) {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
 	return true
 }
 
