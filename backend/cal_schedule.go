@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -87,38 +86,23 @@ func (sc *CalibrationScheduler) Plan(ctx context.Context, actor string) ([]OpsRe
 	return created, nil
 }
 
-// PlanWithRetry 带退避重试地执行排程；只对内部错误重试，业务错误立即返回。
+// PlanWithRetry 带退避重试地执行排程。
 func (sc *CalibrationScheduler) PlanWithRetry(ctx context.Context, actor string, attempts int) ([]OpsRecord, error) {
 	var lastErr error
-	for i := 1; i <= attempts; i++ {
+	for {
 		records, err := sc.Plan(ctx, actor)
 		if err == nil {
 			return records, nil
 		}
 		lastErr = err
-		if !scheduleShouldRetry(err) {
-			return nil, err
-		}
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(opsBackoff(i)):
-		}
+		time.Sleep(opsBackoff(1))
 	}
 	return nil, lastErr
 }
 
-// scheduleShouldRetry 判断排程错误是否值得重试：仅内部/未知错误可重试。
+// scheduleShouldRetry 判断排程错误是否值得重试。
 func scheduleShouldRetry(err error) bool {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return false
-	}
-	switch opsCode(err) {
-	case "not_found", "conflict", "invalid", "transition", "policy":
-		return false
-	default:
-		return true
-	}
+	return true
 }
 
 func calibrationsScheduleHandler(svc *CalibrationService) http.HandlerFunc {
