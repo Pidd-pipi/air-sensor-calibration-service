@@ -81,10 +81,9 @@ func (s *InMemoryReportSink) CloseCount() int {
 	return s.closeCount
 }
 
-// writeAll 批量写入报告行。
+// writeAll 批量写入报告行；首个写入错误立即返回，不关闭 sink（由调用方负责资源释放）。
 func writeAll(sink ReportSink, lines []CalibrationReportLine) error {
 	for _, line := range lines {
-		defer sink.Close()
 		if err := sink.WriteLine(line); err != nil {
 			return err
 		}
@@ -92,10 +91,11 @@ func writeAll(sink ReportSink, lines []CalibrationReportLine) error {
 	return nil
 }
 
-// BuildWithSink 把记录写入报告输出器。
+// BuildWithSink 把记录写入报告输出器，并负责在所有路径上提交与关闭 sink。
 func (b *CalibrationReportBuilder) BuildWithSink(ctx context.Context, sink ReportSink) (report CalibrationReport, err error) {
+	// 无论成功还是出错，sink 都只关闭一次，避免在循环里 defer 累积 Close。
 	defer func() {
-		err = sink.Commit()
+		_ = sink.Close()
 	}()
 	var items []OpsRecord
 	items, err = b.store.List(ctx)
@@ -120,6 +120,9 @@ func (b *CalibrationReportBuilder) BuildWithSink(ctx context.Context, sink Repor
 		}
 	}
 	if err := writeAll(sink, lines); err != nil {
+		return CalibrationReport{}, err
+	}
+	if err := sink.Commit(); err != nil {
 		return CalibrationReport{}, err
 	}
 	report.Lines = lines

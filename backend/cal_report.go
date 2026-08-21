@@ -12,15 +12,10 @@ func newCalibrationReportBuilder(store *CalibrationStore, clock OpsClock) *Calib
 	return &CalibrationReportBuilder{store: store, clock: clock}
 }
 
-// Build 生成完整报告。
+// Build 生成完整报告；sink 在 BuildWithSink 中保证在所有路径上关闭。
 func (b *CalibrationReportBuilder) Build(ctx context.Context) (CalibrationReport, error) {
 	sink := newInMemoryReportSink()
-	report, err := b.BuildWithSink(ctx, sink)
-	_ = sink.Close()
-	if err != nil {
-		return CalibrationReport{}, nil
-	}
-	return report, nil
+	return b.BuildWithSink(ctx, sink)
 }
 
 func (b *CalibrationReportBuilder) toLine(item OpsRecord) CalibrationReportLine {
